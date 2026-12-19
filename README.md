@@ -1,187 +1,314 @@
 <div align="center">
 
-# Key-Binder
+# SafeKeyBinder
 
-### Aplikasi KeyBinder & Auto-Sequence Macro Universal untuk Windows.
+### Compact native Windows universal keybinder, shortcut remapper, and auto-sequence macro runner written in Rust.
 
-**100% offline, ukuran binary ~145 KB, nol dependensi eksternal, dan mendukung injeksi Hardware Scan-Code untuk game 3D.**
+**100% offline · single `539 KB` standalone executable · zero UI frameworks, single crate (`windows-sys`), zero network APIs.**
 
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D4?style=flat-square)](https://github.com/Asharuu/Key-Binder)
-[![Runtime](https://img.shields.io/badge/runtime-.NET%20Framework%204.x%20Native-512BD4?style=flat-square)](build.bat)
-[![Dependencies](https://img.shields.io/badge/dependencies-0%20(Zero)-16A34A?style=flat-square)](src/Native/Win32Native.cs)
-[![Network](https://img.shields.io/badge/network%20API-none%20(100%25%20offline)-0D9488?style=flat-square)](tests/SafeKeyBinderTests.cs)
-[![Tests](https://img.shields.io/badge/tests-14%20passed-2563EB?style=flat-square)](tests/run_tests.bat)
-[![License](https://img.shields.io/badge/license-MIT-64748B?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%2010%2F11%20x64-0078D6?style=flat-square)](Cargo.toml)
+[![Rust](https://img.shields.io/badge/Rust-2024%20Edition-DEA584?style=flat-square)](Cargo.toml)
+[![Dependencies](https://img.shields.io/badge/Crates-1%20(windows--sys)-16A34A?style=flat-square)](Cargo.toml)
+[![Binary](https://img.shields.io/badge/Binary-539%20KB%20Standalone-0EA5E9?style=flat-square)](Cargo.toml)
+[![Tests](https://img.shields.io/badge/Tests-4%20Passed-22C55E?style=flat-square)](src/main.rs)
+[![License](https://img.shields.io/badge/License-MIT-64748B?style=flat-square)](LICENSE)
 
-**[Fitur Utama](#fitur-utama) · [Tutorial Penggunaan](#tutorial--cara-penggunaan) · [Shortcut](#shortcut--kontrol-cepat) · [Arsitektur](#arsitektur--performa) · [Audit Keamanan](#audit-keamanan--verifikasi-mandiri) · [FAQ](#faq)**
+**[English](#english) · [Bahasa Indonesia](#bahasa-indonesia)**
 
-<code>build.bat && SafeKeyBinder.exe</code>
+<code>.\SafeKeyBinder.exe</code>
 
 </div>
 
 ---
 
-## Fitur Utama
+<a id="english"></a>
+## English
 
-**Key-Binder** (`SafeKeyBinder`) dirancang untuk pengguna Windows dan pemain game (seperti Roblox/Growblox, GTA SAMP, maupun aplikasi produktivitas) yang membutuhkan otomasi ketikan tanpa risiko keamanan dari file `.exe` pihak ketiga yang tertutup.
+**[Features](#en-features) · [Tutorial](#en-tutorial) · [Shortcuts](#en-shortcuts) · [Architecture](#en-architecture) · [FAQ](#en-faq)**
 
-| Modul / Kapabilitas | Spesifikasi Teknis & Perilaku |
+<a id="en-features"></a>
+### Features
+
+**SafeKeyBinder** (`Key-Binder`) is built for Windows users and gamers who want deterministic text macros, single-key shortcut remapping, and sequential command automation without third-party runtime overhead or closed-source binaries.
+
+| Category | Technical Details |
 | :--- | :--- |
-| **Manual KeyBinder** | Memetakan tombol tunggal (`F1`–`F12`, huruf, angka, Numpad) atau kombinasi modifier (`Ctrl`, `Alt`, `Shift`) ke teks macro satu baris maupun multi-baris. |
-| **Auto-Sequence Generator** | Menghasilkan dan mengeksekusi antrean berurutan secara otomatis: **Rentang Huruf** (`77a`–`77z`, `aa`–`zz`), **Rentang Angka** (`001`–`100`), atau **Daftar Manual** dengan template `{item}`. |
-| **Hardware Scan-Code Injection** | Mengirim tombol `Prefix` (seperti `/`) dan `Suffix` (`Enter`, `Tab`, `Space`) menggunakan flag `KEYEVENTF_SCANCODE` (`0x0008`) dengan durasi tahan `35 ms` agar terdeteksi oleh engine DirectInput/3D. |
-| **Zero Clipboard Hijack** | Mengirim karakter menggunakan paket `KEYEVENTF_UNICODE` via Win32 `SendInput`. Isi *copy-paste* (Clipboard) Windows Anda tidak pernah disentuh atau ditimpa. |
-| **Live Queue Control** | Mendukung **Pause / Resume** instan dari dalam game (`F6`), memilih ulang posisi urutan saat status sedang *Pause*, serta pengaman fokus jendela aplikasi target. |
-| **100% Offline & Auditable** | Dikompilasi langsung menggunakan `csc.exe` bawaan Windows. Tidak memuat library NuGet eksternal dan tidak memiliki kode jaringan (`System.Net`, `Socket`, `HttpClient`). |
+| **Manual Text Macros** | Maps single keys (`F1`–`F24`, letters, digits, Numpad, punctuation) or modifier combinations (`Ctrl`, `Alt`, `Shift`) to single-line or multi-line Unicode text macros via Win32 `SendInput` (`KEYEVENTF_UNICODE`) without modifying the Windows clipboard. |
+| **Hotkey Function (Shortcut Remapper)** | Remaps a single trigger key (for example `\`) into any system or application shortcut including `Ctrl`, `Alt`, `Shift`, and `Win`. Includes 9 built-in presets (`Alt + Tab`, `Ctrl + Tab`, `Ctrl + Shift + Tab`, `Ctrl + W`, `Ctrl + T`, `Ctrl + C`, `Ctrl + V`, `Win + D`, `Alt + F4`) plus custom target capture. |
+| **Hardware Scan-Code Injection** | Sends `Prefix` keys (such as `/`) and `Suffix` keys (`Enter`, `Tab`, `Space`) via `MapVirtualKeyW(..., MAPVK_VK_TO_VSC)` with `KEYEVENTF_SCANCODE` and a `35 ms` key-down hold so DirectInput and 3D game engines reliably detect chat open/submit events. |
+| **Auto-Sequence Runner** | Generates up to `5,000` sequential items from **Letter Range** (`77a`–`77z`, `aa`–`zz`, up to 3 letters), **Number Range** with optional zero-padding (`001`–`050`, up to 8 digits), or **Custom List** (1 item per line), formatted through a `{item}` command template with configurable interval, startup countdown, loop mode, and foreground window guard. |
+| **Window Scope & Typing Pause** | Supports **Global** mode or **Window Filter** (`[process] title` or substring match via `EnumWindows` + `GetForegroundWindow`), plus optional **Typing Pause** (default `T`) that suspends manual hotkeys while chatting until `Enter` or `Esc` is pressed. |
+| **Zero-Bloat Native Win32 UI** | Built directly on Win32 Common Controls (`CreateWindowExW`, `SysTabControl32`, `SysListView32`) with DPI scaling and an embedded `assets/app.ico` + Common Controls v6 manifest. Compiles to `539 KB` using only `windows-sys` — zero network crates and zero external runtime dependencies. |
 
----
+<a id="en-tutorial"></a>
+### Tutorial & Usage
 
-## Tutorial & Cara Penggunaan
+#### 1. Installation
 
-### 1. Instalasi & Membuka Aplikasi
+**Option A — Prebuilt Binary (Recommended)**
+1. Download `SafeKeyBinder.exe` (and `SHA256SUMS.txt` if you want to verify the checksum) from [Releases](../../releases).
+2. Run `SafeKeyBinder.exe` directly — no installer or runtime needed. On first launch, it creates `SafeKeyBinder.config.xml` next to the executable with two starter examples.
 
-Aplikasi ini tidak memerlukan installer tambahan karena menggunakan `.NET Framework 4.x` yang sudah terpasang secara bawaan di Windows 10 dan Windows 11.
+**Option B — Build from Source**
+Requires a Rust toolchain (`cargo`) on Windows:
 
-1. Unduh atau *clone* repositori ini:
-   ```powershell
-   git clone https://github.com/Asharuu/Key-Binder.git
-   cd Key-Binder
-   ```
-2. Jalankan langsung file **[SafeKeyBinder.exe](SafeKeyBinder.exe)**, atau kompilasi ulang dari kode sumber dengan menjalankan **[build.bat](build.bat)**.
-3. Klik tombol hijau **Aktifkan KeyBinder** di pojok kanan atas jendela utama agar status berubah menjadi **`AKTIF`**.
-
----
-
-### 2. Skenario Dasar: Membuat Keybind Chat / Macro Manual
-
-Gunakan tab **KeyBinder (Hotkey Manual)** untuk mengirim teks cepat saat satu tombol ditekan (contoh: menekan tombol `5` untuk mengetik `/warp ` di dalam game):
-
-1. Klik tombol **`+`** di atas tabel daftar keybind untuk membuka mode **Tambah Keybind Baru**.
-2. Isi kolom **Label** (contoh: `Teleport Cepat`).
-3. Klik tombol **Rekam** di samping kolom **Tombol**, tekan tombol pemicu yang diinginkan (misal `5` atau `F1`), lalu klik **Gunakan Tombol Ini**.
-4. Ketik isi teks pada kolom **Teks / Isi Macro** (contoh: `warp 77a` atau `/warp `).
-5. Atur pembuka dan akhiran perintah:
-   - **Prefix:** Klik **Prefix...** lalu tekan `/` jika game membutuhkan tombol `/` fisik untuk membuka kotak chat terlebih dahulu.
-   - **Suffix:** Pilih **`Enter`** jika teks ingin langsung dikirim, atau **`Tidak ada`** jika Anda ingin menambahkan huruf/angka sendiri sebelum menekan Enter.
-6. Klik tombol biru **Simpan**. Centang baris keybind di tabel kiri untuk mengaktifkannya.
-
----
-
-### 3. Skenario Lanjutan: Otomasi Urutan (Auto-Sequence / World Hunting)
-
-Gunakan tab **Auto Sequence (Urutan Otomatis)** ketika Anda ingin mencoba puluhan nama *world* atau kode secara berurutan (contoh: `/warp 66a`, `/warp 66b`, hingga `/warp 66z`) secara otomatis:
-
-1. Buka tab **Auto Sequence (Urutan Otomatis)**.
-2. Pada panel **Generator Pola Urutan**, pilih salah satu metode:
-   - **Huruf (77a - 77z):** Isi **Awalan** = `66`, **Huruf Dari** = `a`, **Sampai** = `z`, **Akhiran** = *(kosongkan)*.
-   - **Angka (1 - 100):** Isi angka awal, angka akhir, dan centang **Zero-Pad** jika membutuhkan format `001`, `002`.
-   - **Daftar Manual:** Ketik atau tempel daftar target satu per baris.
-3. Klik tombol **Generate & Muat ke Antrean**. Daftar target (`1. 66a`, `2. 66b`, dst.) akan muncul di tabel **Antrean**.
-4. Pada panel **Pengaturan Eksekusi & Timing**, sesuaikan parameter berikut untuk game seperti Roblox/Growblox:
-   - **Format Perintah (`{item}`):** Isi `warp {item}` (atau `/warp {item}` jika chat game tidak otomatis menyertakan `/`).
-   - **Prefix (Pembuka):** Klik **Prefix...** lalu rekam tombol `/`.
-   - **Jeda Prefix (ms):** Isi `120` (memberi waktu `120 ms` bagi animasi kotak chat game untuk terbuka penuh sebelum teks diketik).
-   - **Suffix (Akhiran):** Pilih `Enter`.
-   - **Delay Huruf (ms):** Isi `10` (jeda antar karakter agar tidak ada huruf yang terlewat).
-   - **Jeda Antar Item (ms):** Isi `3500` (`3,5 detik` jeda tunggu sebelum berpindah ke item berikutnya).
-   - **Countdown (dtk):** Isi `3` (waktu hitung mundur agar Anda sempat berpindah ke jendela game).
-5. Klik tombol **Mulai Urutan**, lalu langsung klik ke dalam jendela game Anda sebelum hitung mundur selesai.
-6. **Mengontrol Urutan Saat Berjalan:**
-   - Tekan **`F6`** kapan saja di dalam game untuk **Pause (Jeda)** ketika menemukan *world* yang menarik, dan tekan **`F6`** lagi untuk **Resume (Lanjut)** ke urutan berikutnya.
-   - Saat berstatus **DIJEDA (PAUSE)**, Anda dapat mengklik baris mana pun di daftar **Antrean** untuk melompat atau mengulang dari item tersebut, lalu klik **Lanjutkan**.
-   - Tekan **`F7`** untuk menghentikan urutan sepenuhnya (**Stop**).
-
----
-
-### 4. Failsafe, Filter Jendela & Hak Akses Administrator
-
-- **Membatasi Hanya pada Aplikasi Tertentu (Window Filter):**
-  - Pada tab pertama, pilih **Hanya Aplikasi Tertentu**, klik **Refresh**, lalu pilih nama proses/jendela (misal `Roblox`).
-  - Pada tab **Auto Sequence**, centang **Hanya ketik jika jendela fokus** dan pilih target jendela agar ketikan otomatis langsung tertahan (*menunggu fokus*) apabila Anda tidak sengaja berpindah ke aplikasi lain (`Alt + Tab`).
-- **Hak Akses Administrator (UIPI Windows):**
-  - Jika game target berjalan sebagai *Administrator*, Windows memblokir simulasi input dari proses biasa. Klik tombol **Buka sbg Admin** di pojok kanan atas aplikasi untuk memulai ulang Key-Binder dengan izin Administrator.
-
----
-
-## Shortcut & Kontrol Cepat
-
-| Hotkey Default | Dapat Diubah? | Fungsi & Perilaku |
-| :--- | :---: | :--- |
-| **`Pause`** (*Break*) | Ya | **Master Toggle:** Menjeda atau mengaktifkan kembali seluruh keybind manual secara global. |
-| **`F6`** | Ya | **Auto-Sequence Pause / Resume:** Memulai, menjeda instan, atau melanjutkan urutan otomatis dari dalam game. |
-| **`F7`** | Ya | **Auto-Sequence Stop:** Menghentikan eksekusi urutan otomatis dengan segera. |
-| **`T`** *(Opsional)* | Ya | **Typing Pause:** Jika fitur *Pause saat mengetik* diaktifkan, menekan tombol ini akan menonaktifkan hotkey sementara hingga Anda menekan `Enter` atau `Esc`. |
-| **`Esc`** *(di Dialog Rekam)* | Tetap | Membatalkan perekaman tombol pada dialog *Key Capture*. |
-
----
-
-## Arsitektur & Performa
-
-Aplikasi ini dibangun dengan prinsip pemisahan tanggung jawab (*Separation of Concerns*) dan efisiensi resource:
-
-1. **Low-Level Hook Non-Blocking (`WH_KEYBOARD_LL`):**
-   Callback hook pada [src/Services/KeyboardHookService.cs](src/Services/KeyboardHookService.cs) hanya memeriksa pencocokan tombol di memori RAM dalam waktu kurang dari `1 ms` dan mengabaikan seluruh event sintetik (`LLKHF_INJECTED`) untuk mencegah *infinite loop*. Pengiriman teks dijalankan pada *background worker thread* terpisah sehingga Windows tidak pernah memutus hook akibat *timeout*.
-2. **Injeksi Scan-Code Fisik (`KEYEVENTF_SCANCODE`):**
-   Banyak engine game 3D membaca input langsung melalui *hardware scan code* dan mengabaikan event virtual key sesaat (`0 ms`). Pada [src/Services/InputSenderService.cs](src/Services/InputSenderService.cs), tombol `Prefix` dan `Suffix` diterjemahkan melalui `MapVirtualKey(vk, MAPVK_VK_TO_VSC)` dengan flag `KEYEVENTF_SCANCODE (0x0008)` dan ditahan selama `35 ms` (~2 frame pada 60 FPS) sebelum dilepas.
-3. **Pelepasan Modifier Fisik Sementara:**
-   Apabila pengguna memicu hotkey kombinasi seperti `Ctrl + F9`, sistem secara otomatis mengirim sinyal lepas (`KEYEVENTF_KEYUP`) untuk `Ctrl`/`Alt`/`Shift` sebelum mengetik karakter pertama agar aplikasi target tidak salah menafsirkan huruf macro sebagai pintasan keyboard (`Ctrl + huruf`).
-4. **Interruptible Sleep Slicing (`50 ms`):**
-   Pada [src/Services/AutoSequenceService.cs](src/Services/AutoSequenceService.cs), jeda tunggu panjang (misalnya `3500 ms` antar *world*) dipecah menjadi potongan tidur `50 ms` yang terus memeriksa sinyal pembatalan dan *pause*. Hal ini membuat penekanan tombol `F6` atau `F7` merespons secara instan tanpa harus menunggu jeda selesai.
-
-```text
-Key-Binder/
-├── assets/
-│   └── app.ico                      # Ikon kustom multi-resolusi (16x16 - 256x256)
-├── src/
-│   ├── Program.cs                   # Entry point & konfigurasi High-DPI awareness
-│   ├── Models/                      # Struktur data konfigurasi XML & item keybind
-│   ├── Native/
-│   │   └── Win32Native.cs           # Satu-satunya lokasi deklarasi P/Invoke Win32
-│   ├── Services/                    # Engine hook, matcher, sequence generator, & input sender
-│   └── UI/                          # Komponen antarmuka Windows Forms DPI-aware
-├── tests/
-│   ├── run_tests.bat                # Skrip eksekusi pengujian otomatis
-│   └── SafeKeyBinderTests.cs        # 14 unit, integration, & source security tests
-├── build.bat                        # Skrip kompilasi lokal via csc.exe bawaan Windows
-├── BLUEPRINT.md                     # Dokumentasi arsitektur teknis
-└── CHANGELOG.md                     # Riwayat perubahan versi
+```powershell
+git clone https://github.com/Asharuu/Key-Binder.git
+cd Key-Binder
+cargo test
+cargo build --release
 ```
 
+> Note: [rust-toolchain.toml](rust-toolchain.toml) targets `stable-x86_64-pc-windows-gnullvm` for local LLVM-MinGW builds. If you are building with the standard Windows MSVC toolchain, override it for your shell before running Cargo:
+> ```powershell
+> $env:RUSTUP_TOOLCHAIN = "stable-x86_64-pc-windows-msvc"
+> cargo test
+> cargo build --release
+> ```
+> Or run [build.bat](build.bat) to execute tests, build the release binary, and copy `target\release\SafeKeyBinder.exe` to the project root.
+
+#### 2. Basic Scenario: Text Macro or Shortcut Remap
+
+1. Launch `SafeKeyBinder.exe` and open the **KeyBinder (Hotkey Manual & Function)** tab.
+2. Click **`+ Tambah`** to start a new entry.
+3. Enter an optional **Label** (for example `Quick Warp` or `Switch App`).
+4. Click **`Rekam...`** next to **Tombol Hotkey**, press the trigger key (for example `F8` or `\`), and confirm.
+5. Choose **Tipe Aksi**:
+   - **Kirim Teks (Macro)**: enter your text, optionally click **`Prefix...`** (e.g. `/` to open in-game chat), and pick a **Suffix** (`Tidak ada`, `Enter`, `Tab`, or `Space`).
+   - **Hotkey Function (Shortcut)**: choose a **Preset Cepat** (such as `Alt + Tab — Pindah Aplikasi`) or click **`Rekam Target...`** to record any `Ctrl`/`Alt`/`Shift`/`Win` combination.
+6. Click **`Tambah Keybind`**, ensure the row checkbox is checked, then click **`Aktifkan KeyBinder`** in the top-right corner so the status badge switches to **`AKTIF`**.
+7. Test your macro safely inside the built-in **Kotak Uji Coba** at the bottom-right before switching to your target app.
+
+#### 3. Advanced Scenario: Auto-Sequence Automation
+
+1. Open the **Auto Sequence (Urutan Otomatis)** tab.
+2. Select **Mode Pola**:
+   - **Rentang Huruf (`a..z` / `aa..zz`)**: set Prefix (e.g. `77`), Start (`a`), End (`z`), and optional Suffix.
+   - **Rentang Angka (`1..50`)**: set Prefix, Start, End, and optional zero-pad width (`0`–`8`).
+   - **Daftar Manual**: paste one item per line.
+3. Click **`Generate Preview`** to inspect the generated queue (first 300 entries displayed; up to `5,000` items supported).
+4. Configure execution parameters:
+   - **Template (`{item}`)**: e.g. `warp {item}` (the placeholder `{item}` is replaced case-insensitively).
+   - **Prefix Key / Suffix**: e.g. `/` + `Enter` (default prefix wait is `120 ms`).
+   - **Interval (ms) / Countdown (s)**: e.g. `3500` ms between items and `3` seconds startup countdown.
+   - *(Optional)* Enable **Wajib Fokus Window** and enter a process/title keyword (e.g. `Roblox`) so typing pauses automatically if you switch windows.
+5. Click **`Mulai Urutan`**, then focus your target window before the countdown finishes.
+6. Press **`F6`** anytime to pause/resume, or **`F7`** to stop immediately.
+
+#### 4. Failsafe, Window Filter & Administrator Elevation
+
+- **Window Filter (Manual Keybinds):** Switch **Target Aplikasi** to **Hanya Aplikasi Tertentu**, click **`Refresh`**, and pick the target `[process] title` from the dropdown.
+- **UIPI / Elevated Target Apps:** Windows blocks `SendInput` from standard processes into elevated (*Run as Administrator*) games or apps. Click **`Buka sbg Admin`** in the top bar to relaunch SafeKeyBinder with Administrator privileges.
+- **Master Toggle:** Press **`Pause`** (customizable) at any time to suspend or resume all manual keybinds globally.
+
+<a id="en-shortcuts"></a>
+### Shortcuts & Configuration
+
+| Default Hotkey | Scope | Configurable? | Action |
+| :--- | :--- | :---: | :--- |
+| `Pause` (Break) | Global | Yes | **Master Toggle** — pauses or resumes all manual keybinds regardless of window filter. |
+| `F6` | Global (Auto Sequence) | Yes | **Pause / Resume** the active Auto Sequence queue. |
+| `F7` | Global (Auto Sequence) | Yes | **Stop** the active Auto Sequence immediately. |
+| `T` *(Optional)* | Target Window | Yes | **Typing Pause** — pauses manual keybinds while typing until `Enter` or `Esc` is pressed. |
+| `Esc` | Key Capture Dialog | Fixed | Cancels key recording without saving changes. |
+
+All settings and keybinds are saved atomically (`SafeKeyBinder.config.xml.tmp` → `SafeKeyBinder.config.xml`) beside `SafeKeyBinder.exe` via [src/config.rs](src/config.rs).
+
+<a id="en-architecture"></a>
+### Architecture & Performance
+
+```text
+SafeKeyBinder/
+├── assets/
+│   ├── app.ico                  # Embedded multi-resolution app icon
+│   └── app.rc                   # Win32 resource script (icon + Common Controls v6 manifest)
+├── src/
+│   ├── main.rs                  # Win32 entry point, DPI awareness, & 4 unit tests
+│   ├── models.rs                # AppConfig, KeybindItem, AutoSequenceConfig, VK formatters
+│   ├── config.rs                # Zero-dependency atomic XML serializer & parser
+│   ├── hook.rs                  # WH_KEYBOARD_LL hook, physical modifier tracking, worker queue
+│   ├── matcher.rs               # Pure keybind, scope, master toggle, & typing-pause matching
+│   ├── input_sender.rs          # Thread-safe SendInput (Unicode text, scan-code keys, shortcuts)
+│   ├── sequence.rs              # Base-26 letter, zero-padded number, & custom list generator
+│   ├── auto_seq.rs              # Interruptible Auto Sequence runner + window focus guard
+│   ├── win32.rs                 # Foreground window query, EnumWindows, & UAC elevation helper
+│   └── ui/
+│       ├── mod.rs               # DPI scaling & Win32 control helpers
+│       ├── main_window.rs       # Native two-tab Win32 GUI (KeyBinder & Auto Sequence)
+│       └── key_capture.rs       # Modal key & modifier capture dialog
+├── build.rs                     # Optional windres resource embedding (graceful fallback)
+├── build.bat                    # Local test + release build helper
+├── Cargo.toml                   # Rust 2024 manifest (windows-sys 0.59 only, opt-level = "z")
+└── SafeKeyBinder.exe.manifest   # Microsoft.Windows.Common-Controls v6 manifest
+```
+
+1. **Non-Blocking `WH_KEYBOARD_LL` Hook ([src/hook.rs](src/hook.rs)):** The hook callback ignores injected events (`LLKHF_INJECTED` and `LLKHF_LOWER_IL_INJECTED`) to prevent feedback loops, runs in-memory matching only, and dispatches actual input injection to a dedicated `SafeKeyBinder_InputWorker` thread via `Mutex<VecDeque>` + `Condvar` so Windows never times out the hook.
+2. **Modifier Hygiene & Scan-Code Injection ([src/input_sender.rs](src/input_sender.rs)):** Before sending a macro or shortcut, `InputSender` releases currently held physical modifier keys (`Ctrl`/`Alt`/`Shift`/`Win`) with a `25 ms` settle delay so a trigger like `Ctrl + F9` does not misfire target shortcuts. Prefix/suffix virtual keys use `KEYEVENTF_SCANCODE` held for `35 ms`.
+3. **50 ms Interruptible Sleep Slicing ([src/auto_seq.rs](src/auto_seq.rs)):** Long Auto Sequence intervals (up to 600 s) sleep in `50 ms` chunks checking `stop_requested` and `pause_requested` atomics so `F6` and `F7` react immediately.
+4. **Compact Release Profile ([Cargo.toml](Cargo.toml)):** Configured with `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, `strip = true`, and `#![windows_subsystem = "windows"]`, producing a `539 KB` native binary with no console window and `0%` idle CPU usage.
+
+<a id="en-faq"></a>
+### FAQ
+
+**Does SafeKeyBinder connect to the internet or bundle hidden dependencies?**
+No. Check [Cargo.toml](Cargo.toml) — the sole dependency is `windows-sys` (`Win32_Foundation`, `Win32_Graphics_Gdi`, `Win32_Security`, `Win32_System_LibraryLoader`, `Win32_System_ProcessStatus`, `Win32_System_Threading`, `Win32_UI_Controls`, `Win32_UI_Input_KeyboardAndMouse`, `Win32_UI_Shell`, `Win32_UI_WindowsAndMessaging`). There are no networking crates or telemetry calls anywhere in [src/](src/).
+
+**Why does using Prefix `/` in some games output `//warp`?**
+Some games automatically insert `/` into the chat box when you press `/` to open chat. Change your macro text or Auto Sequence **Template** from `/warp {item}` to `warp {item}` while keeping **Prefix** set to `/`.
+
+**Why do my hotkeys stop working inside an elevated game or Task Manager?**
+Windows User Interface Privilege Isolation (UIPI) prevents non-elevated applications from injecting input into elevated windows. Click **`Buka sbg Admin`** in the header to relaunch SafeKeyBinder as Administrator.
+
+**Where is my configuration stored?**
+In `SafeKeyBinder.config.xml` inside the same folder as `SafeKeyBinder.exe`, making the app portable.
+
 ---
 
-## Audit Keamanan & Verifikasi Mandiri
+<a id="bahasa-indonesia"></a>
+## Bahasa Indonesia
 
-Anda tidak perlu memercayai file `.exe` secara buta. Seluruh kode sumber dapat diperiksa dan dikompilasi ulang sendiri dalam waktu kurang dari 5 detik:
+**[Fitur Utama](#id-fitur) · [Tutorial](#id-tutorial) · [Shortcut](#id-shortcut) · [Arsitektur](#id-arsitektur) · [FAQ](#id-faq)**
 
-1. **Periksa Panggilan Sistem:** Buka [src/Native/Win32Native.cs](src/Native/Win32Native.cs) — hanya terdapat fungsi standar `user32.dll` dan `kernel32.dll` untuk keyboard hook, `SendInput`, dan daftar jendela aktif.
-2. **Jalankan Pengujian Otomatis & Pemindaian Keamanan:**
-   ```cmd
-   tests\run_tests.bat
-   ```
-   Skrip ini akan mengompilasi kode pengujian dan menjalankan **14 verifikasi otomatis**, termasuk memindai seluruh file `.cs` di folder `src/` untuk memastikan tidak ada penggunaan `System.Net`, `HttpClient`, `WebClient`, `WebRequest`, `Socket`, maupun `TcpClient`.
-3. **Kompilasi Ulang Binary `.exe`:**
-   ```cmd
-   build.bat
-   ```
+<a id="id-fitur"></a>
+### Fitur Utama
+
+**SafeKeyBinder** (`Key-Binder`) dirancang untuk pengguna Windows dan pemain game yang membutuhkan macro teks, pemetaan tombol shortcut (*hotkey remap*), dan eksekusi perintah berurutan secara deterministik tanpa runtime berat atau binary tertutup.
+
+| Kategori | Detail Teknis |
+| :--- | :--- |
+| **Manual Text Macro** | Memetakan tombol tunggal (`F1`–`F24`, huruf, angka, Numpad, tanda baca) atau kombinasi modifier (`Ctrl`, `Alt`, `Shift`) ke teks Unicode satu baris maupun multi-baris via Win32 `SendInput` (`KEYEVENTF_UNICODE`) tanpa menyentuh isi Clipboard Windows. |
+| **Hotkey Function (Remap Shortcut)** | Memetakan satu tombol pemicu (misalnya `\`) menjadi kombinasi shortcut sistem/aplikasi termasuk `Ctrl`, `Alt`, `Shift`, dan `Win`. Dilengkapi 9 preset siap pakai (`Alt + Tab`, `Ctrl + Tab`, `Ctrl + Shift + Tab`, `Ctrl + W`, `Ctrl + T`, `Ctrl + C`, `Ctrl + V`, `Win + D`, `Alt + F4`) serta perekam target kustom. |
+| **Injeksi Hardware Scan-Code** | Mengirim tombol `Prefix` (seperti `/`) dan `Suffix` (`Enter`, `Tab`, `Space`) melalui `MapVirtualKeyW(..., MAPVK_VK_TO_VSC)` dengan flag `KEYEVENTF_SCANCODE` dan durasi tahan `35 ms` agar engine DirectInput dan game 3D mendeteksi pembukaan/pengiriman chat secara konsisten. |
+| **Auto-Sequence Runner** | Menghasilkan hingga `5.000` item berurutan dari **Rentang Huruf** (`77a`–`77z`, `aa`–`zz`, maks. 3 huruf), **Rentang Angka** dengan opsi *zero-padding* (`001`–`050`, hingga 8 digit), atau **Daftar Manual** (1 item per baris), menggunakan template `{item}`, jeda antar-item, hitung mundur, loop, dan pengaman fokus jendela. |
+| **Filter Jendela & Typing Pause** | Mendukung mode **Semua Aplikasi (Global)** atau **Hanya Aplikasi Tertentu (`WindowFilter`)** berdasarkan `[proses] judul` via `EnumWindows` + `GetForegroundWindow`, plus fitur **Pause saat ketik** (default `T`) yang menjeda hotkey manual saat sedang mengetik chat hingga `Enter` atau `Esc` ditekan. |
+| **UI Win32 Native Ultra-Ringan** | Dibangun langsung di atas Win32 Common Controls (`CreateWindowExW`, `SysTabControl32`, `SysListView32`) dengan DPI scaling, ikon `assets/app.ico`, dan manifest Common Controls v6. Ukuran binary hanya `539 KB` dengan satu crate saja (`windows-sys`) — nol library jaringan dan nol runtime eksternal. |
+
+<a id="id-tutorial"></a>
+### Tutorial & Penggunaan
+
+#### 1. Instalasi
+
+**Opsi A — Unduh Binary Siap Pakai (Disarankan)**
+1. Unduh `SafeKeyBinder.exe` (dan `SHA256SUMS.txt` untuk verifikasi checksum) dari halaman [Releases](../../releases).
+2. Jalankan `SafeKeyBinder.exe` langsung tanpa instalasi. Saat pertama kali dibuka, aplikasi otomatis membuat `SafeKeyBinder.config.xml` di folder yang sama berisi dua contoh keybind awal.
+
+**Opsi B — Build dari Source**
+Pastikan toolchain Rust (`cargo`) sudah terpasang di Windows:
+
+```powershell
+git clone https://github.com/Asharuu/Key-Binder.git
+cd Key-Binder
+cargo test
+cargo build --release
+```
+
+> Catatan: [rust-toolchain.toml](rust-toolchain.toml) mengarahkan build lokal ke `stable-x86_64-pc-windows-gnullvm` (LLVM-MinGW). Jika kamu menggunakan toolchain MSVC standar Windows, override variabel environment berikut sebelum menjalankan Cargo:
+> ```powershell
+> $env:RUSTUP_TOOLCHAIN = "stable-x86_64-pc-windows-msvc"
+> cargo test
+> cargo build --release
+> ```
+> Kamu juga bisa menjalankan [build.bat](build.bat) untuk menjalankan unit test, mengompilasi release binary, dan menyalin `target\release\SafeKeyBinder.exe` ke folder utama.
+
+#### 2. Skenario Dasar: Membuat Keybind Teks atau Shortcut Function
+
+1. Jalankan `SafeKeyBinder.exe` dan buka tab **KeyBinder (Hotkey Manual & Function)**.
+2. Klik **`+ Tambah`** untuk menyiapkan entri baru.
+3. Isi **Label (Opsional)** (contoh: `Warp Cepat` atau `Pindah Aplikasi`).
+4. Klik **`Rekam...`** di sebelah **Tombol Hotkey**, tekan tombol pemicu (misal `F8` atau `\`), lalu konfirmasi.
+5. Pilih **Tipe Aksi**:
+   - **Kirim Teks (Macro)**: tulis teks macro, atur **`Prefix...`** bila perlu (misal `/` untuk membuka chat game), dan pilih **Suffix** (`Tidak ada`, `Enter`, `Tab`, atau `Space`).
+   - **Hotkey Function (Shortcut)**: pilih dari **Preset Cepat** (misal `Alt + Tab — Pindah Aplikasi`) atau klik **`Rekam Target...`** untuk merekam kombinasi `Ctrl`/`Alt`/`Shift`/`Win` apa pun.
+6. Klik **`Tambah Keybind`**, pastikan kotak centang pada baris tersebut aktif, lalu klik **`Aktifkan KeyBinder`** di pojok kanan atas hingga status berubah menjadi **`AKTIF`**.
+7. Uji coba hasilnya secara aman di **Kotak Uji Coba** di kanan bawah sebelum berpindah ke aplikasi atau game target.
+
+#### 3. Skenario Lanjutan: Otomasi Urutan (Auto Sequence)
+
+1. Buka tab **Auto Sequence (Urutan Otomatis)**.
+2. Pilih **Mode Pola**:
+   - **Rentang Huruf (`a..z` / `aa..zz`)**: isi Prefix (misal `77`), Awal (`a`), Akhir (`z`), dan Suffix opsional.
+   - **Rentang Angka (`1..50`)**: isi Prefix, Awal, Akhir, dan digit *zero-pad* (`0`–`8`).
+   - **Daftar Manual**: ketik atau tempel satu item per baris.
+3. Klik **`Generate Preview`** untuk memeriksa hasil urutan (300 item pertama ditampilkan di preview; mendukung hingga `5.000` item).
+4. Sesuaikan parameter eksekusi:
+   - **Template (`{item}`)**: contoh `warp {item}` (placeholder `{item}` diganti tanpa membedakan huruf besar/kecil).
+   - **Prefix Key / Suffix**: contoh `/` + `Enter` (jeda prefix default `120 ms`).
+   - **Interval (ms) / Countdown (dtk)**: contoh `3500` ms antar-item dan `3` detik hitung mundur awal.
+   - *(Opsional)* Centang **Wajib Fokus Window** lalu isi kata kunci proses/judul (misal `Roblox`) agar pengetikan otomatis tertahan saat kamu berpindah jendela.
+5. Klik **`Mulai Urutan`**, lalu arahkan fokus ke jendela target sebelum hitung mundur habis.
+6. Tekan **`F6`** kapan saja untuk jeda/lanjut, atau **`F7`** untuk menghentikan urutan seketika.
+
+#### 4. Failsafe, Filter Jendela & Hak Akses Administrator
+
+- **Filter Jendela (Keybind Manual):** Pilih **Hanya Aplikasi Tertentu** pada bagian **Target Aplikasi**, klik **`Refresh`**, lalu pilih `[proses] judul` dari dropdown.
+- **UIPI / Aplikasi Administrator:** Windows memblokir `SendInput` dari proses biasa menuju game atau aplikasi yang berjalan sebagai Administrator. Klik **`Buka sbg Admin`** di bagian atas untuk menjalankan ulang SafeKeyBinder dengan izin Administrator.
+- **Master Toggle:** Tekan **`Pause`** (dapat diubah) kapan saja untuk menjeda atau mengaktifkan kembali seluruh keybind manual secara global.
+
+<a id="id-shortcut"></a>
+### Shortcut & Konfigurasi
+
+| Hotkey Default | Cakupan | Bisa Diubah? | Aksi |
+| :--- | :--- | :---: | :--- |
+| `Pause` (Break) | Global | Ya | **Master Toggle** — menjeda atau mengaktifkan ulang semua keybind manual di luar filter jendela. |
+| `F6` | Global (Auto Sequence) | Ya | **Jeda / Lanjut** antrean Auto Sequence yang sedang berjalan. |
+| `F7` | Global (Auto Sequence) | Ya | **Stop** eksekusi Auto Sequence seketika. |
+| `T` *(Opsional)* | Jendela Target | Ya | **Typing Pause** — menonaktifkan hotkey manual sementara saat mengetik sampai `Enter` atau `Esc` ditekan. |
+| `Esc` | Dialog Rekam Tombol | Tetap | Membatalkan perekaman tombol tanpa menyimpan perubahan. |
+
+Seluruh konfigurasi dan daftar keybind disimpan secara atomik (`SafeKeyBinder.config.xml.tmp` → `SafeKeyBinder.config.xml`) di sebelah `SafeKeyBinder.exe` melalui [src/config.rs](src/config.rs).
+
+<a id="id-arsitektur"></a>
+### Arsitektur & Performa
+
+```text
+SafeKeyBinder/
+├── assets/
+│   ├── app.ico                  # Ikon aplikasi multi-resolusi yang disematkan ke .exe
+│   └── app.rc                   # Skrip resource Win32 (ikon + manifest Common Controls v6)
+├── src/
+│   ├── main.rs                  # Entry point Win32, DPI awareness, & 4 unit test
+│   ├── models.rs                # AppConfig, KeybindItem, AutoSequenceConfig, formatter VK
+│   ├── config.rs                # Serializer & parser XML atomik tanpa dependensi eksternal
+│   ├── hook.rs                  # Hook WH_KEYBOARD_LL, pelacakan modifier fisik, antrean worker
+│   ├── matcher.rs               # Pencocokan murni keybind, scope, master toggle, & typing pause
+│   ├── input_sender.rs          # SendInput thread-safe (teks Unicode, scan-code, & shortcut)
+│   ├── sequence.rs              # Generator huruf base-26, angka zero-pad, & daftar manual
+│   ├── auto_seq.rs              # Runner Auto Sequence interruptible + penjaga fokus jendela
+│   ├── win32.rs                 # Query jendela aktif, EnumWindows, & elevasi UAC Admin
+│   └── ui/
+│       ├── mod.rs               # Helper skala DPI & kontrol Win32
+│       ├── main_window.rs       # Antarmuka Win32 native 2 tab (KeyBinder & Auto Sequence)
+│       └── key_capture.rs       # Dialog modal perekam tombol & modifier
+├── build.rs                     # Penyematan resource via windres (fallback aman bila absen)
+├── build.bat                    # Skrip bantu lokal untuk test + release build
+├── Cargo.toml                   # Manifest Rust 2024 (hanya windows-sys 0.59, opt-level = "z")
+└── SafeKeyBinder.exe.manifest   # Manifest Microsoft.Windows.Common-Controls v6
+```
+
+1. **Hook `WH_KEYBOARD_LL` Non-Blocking ([src/hook.rs](src/hook.rs)):** Callback hook mengabaikan event injeksi (`LLKHF_INJECTED` dan `LLKHF_LOWER_IL_INJECTED`) untuk mencegah loop, hanya menjalankan pencocokan di memori, lalu mengirim tugas pengetikan ke thread terpisah `SafeKeyBinder_InputWorker` via `Mutex<VecDeque>` + `Condvar` sehingga Windows tidak pernah memutus hook karena *timeout*.
+2. **Kebersihan Modifier & Injeksi Scan-Code ([src/input_sender.rs](src/input_sender.rs)):** Sebelum mengirim macro atau shortcut, `InputSender` melepaskan modifier fisik yang masih ditekan (`Ctrl`/`Alt`/`Shift`/`Win`) dengan jeda `25 ms` agar pemicu seperti `Ctrl + F9` tidak memicu pintasan yang salah. Tombol virtual Prefix/Suffix memakai `KEYEVENTF_SCANCODE` yang ditahan `35 ms`.
+3. **Sleep Slicing Interruptible `50 ms` ([src/auto_seq.rs](src/auto_seq.rs)):** Jeda panjang Auto Sequence (hingga 600 detik) dipecah menjadi potongan tidur `50 ms` yang terus memeriksa atomic `stop_requested` dan `pause_requested` sehingga tombol `F6` dan `F7` merespons seketika.
+4. **Profil Rilis Kompak ([Cargo.toml](Cargo.toml)):** Dikonfigurasi dengan `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, `strip = true`, dan `#![windows_subsystem = "windows"]`, menghasilkan binary native `539 KB` tanpa jendela konsol dan penggunaan CPU `0%` saat *standby*.
+
+<a id="id-faq"></a>
+### FAQ
+
+**Apakah SafeKeyBinder terhubung ke internet atau memuat library tersembunyi?**
+Tidak. Periksa [Cargo.toml](Cargo.toml) — satu-satunya crate adalah `windows-sys` (Win32 GUI, input, proses, dan token elevasi). Tidak ada crate jaringan maupun panggilan telemetri di seluruh [src/](src/).
+
+**Mengapa saat memakai Prefix `/` di beberapa game hasilnya menjadi `//warp`?**
+Beberapa game otomatis mengetikkan karakter `/` ke kotak chat ketika tombol `/` ditekan untuk membuka chat. Ubah teks macro atau **Template** Auto Sequence dari `/warp {item}` menjadi `warp {item}` sambil tetap mempertahankan **Prefix** = `/`.
+
+**Mengapa hotkey tidak bekerja di dalam game atau aplikasi yang berjalan sebagai Administrator?**
+Mekanisme keamanan Windows UIPI (*User Interface Privilege Isolation*) mencegah proses standar mengirim input ke jendela berizin Administrator. Klik tombol **`Buka sbg Admin`** di bagian atas untuk menjalankan ulang SafeKeyBinder sebagai Administrator.
+
+**Di mana konfigurasi saya disimpan?**
+Pada file `SafeKeyBinder.config.xml` di folder yang sama dengan `SafeKeyBinder.exe`, sehingga aplikasi bersifat portabel.
 
 ---
 
-## FAQ
-
-**Q: Mengapa saat menggunakan Prefix `/` di Roblox/Growblox, perintah terkirim menjadi `//warp`?**
-> **A:** Beberapa game otomatis mengetikkan karakter `/` ke dalam kotak chat saat Anda menekan tombol `/` untuk membuka chat. Jika hal itu terjadi, cukup ubah kolom **Format Perintah** dari `/warp {item}` menjadi `warp {item}` (tanpa garis miring di depan) sambil tetap membiarkan **Prefix** = `/`.
-
-**Q: Apakah aplikasi ini perlu dijalankan bersama code editor / terminal?**
-> **A:** Tidak. File **[SafeKeyBinder.exe](SafeKeyBinder.exe)** adalah aplikasi native Windows mandiri (`~145 KB`) dengan penggunaan CPU `0%` saat *standby*. Anda dapat membuat shortcut ke Desktop dan menutup seluruh editor saat bermain game.
-
-**Q: Bagaimana jika saya ingin mulai Auto-Sequence dari urutan ke-10, bukan dari #1?**
-> **A:** Klik baris ke-10 pada daftar **Antrean** sebelum menekan **Mulai Urutan** (atau saat status sedang **DIJEDA / PAUSE**), lalu tekan **Mulai Urutan** / **Lanjutkan**. Label di atas tabel akan menampilkan `Mulai #10`.
-
----
-
-<p align="center"><em>“Kode yang aman tidak meminta kepercayaan buta — ia membuka dirinya untuk dibaca, diuji, dan dikompilasi ulang kapan saja.”</em></p>
-<hr>
+<p align="center"><em>“Auditable code does not ask for blind trust — read it, test it, and build it yourself.”</em></p>
 
 ## License
 
-MIT: [LICENSE](LICENSE)
+MIT — see [LICENSE](LICENSE).
